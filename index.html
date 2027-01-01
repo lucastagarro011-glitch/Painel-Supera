@@ -1,341 +1,49 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Supera Transporte — Painel de Controle de Frota & Agregados</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <script>
-        function toggleLoginPassword() {
-            const inp = document.getElementById('login-pass');
-            const ico = document.getElementById('login-eye-icon');
-            if (!inp || !ico) return;
-            const isPwd = inp.type === 'password';
-            inp.type = isPwd ? 'text' : 'password';
-            ico.className = isPwd ? 'fa-solid fa-eye-slash text-sm' : 'fa-solid fa-eye text-sm';
+<script>
+(function () {
+    const SUPABASE_USERS_URL = "https://kudvdwzjgzuaqbbxsief.supabase.co/rest/v1/painel_usuarios?project_id=eq.Painel-Supera&select=login,payload";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_t2OLR7i8ll9N3wqV3uZhIw_9X9XGi77I";
+
+    function atualizarStatusSync(texto, isErro = false) {
+        const el = document.getElementById("sync-status-login");
+        if (!el) return;
+        el.textContent = texto;
+        el.classList.toggle("text-red-600", isErro);
+        el.classList.toggle("text-emerald-700", !isErro);
+    }
+
+    async function sincronizarSupabaseUsuarios(manual = false) {
+        if (manual) atualizarStatusSync("Sync: sincronizando com Supabase...");
+        try {
+            const resp = await fetch(SUPABASE_USERS_URL, {
+                headers: {
+                    apikey: SUPABASE_PUBLISHABLE_KEY,
+                    Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
+                }
+            });
+            const rawText = await resp.text();
+            console.log(resp.status, rawText);
+
+            if (!resp.ok) {
+                atualizarStatusSync(`Sync: erro HTTP ${resp.status}`, true);
+                return null;
+            }
+
+            const registros = JSON.parse(rawText);
+            localStorage.setItem("frota_supera_supabase_usuarios", JSON.stringify(registros));
+            atualizarStatusSync(`Sync: ${Array.isArray(registros) ? registros.length : 0} registro(s) carregado(s)`);
+            return registros;
+        } catch (err) {
+            console.error(err);
+            atualizarStatusSync("Sync: falha de conexão com Supabase", true);
+            return null;
         }
-        window.toggleLoginPassword = toggleLoginPassword;
+    }
 
-        function aplicarTema(tema) {
-            const isDark = tema === 'dark';
-            document.documentElement.classList.toggle('dark', isDark);
-            const ico = document.getElementById('theme-icon');
-            const lbl = document.getElementById('theme-label');
-            if (ico) ico.className = isDark ? 'fa-solid fa-sun text-sm' : 'fa-solid fa-moon text-sm';
-            if (lbl) lbl.textContent = isDark ? 'Claro' : 'Escuro';
-        }
-        function toggleTheme() {
-            const novo = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
-            localStorage.setItem('frota_supera_theme', novo);
-            aplicarTema(novo);
-        }
-        window.toggleTheme = toggleTheme;
-        aplicarTema(localStorage.getItem('frota_supera_theme') || 'light');
-    </script>
-    <style>
-        body {
-            background-color: #F4F6F9;
-            font-family: 'Inter', sans-serif;
-        }
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #f1f5f9; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    // Mantém compatibilidade com o botão "Sincronizar nuvem" do login
+    window.sincronizarUsuariosRemoto = sincronizarSupabaseUsuarios;
 
-        .fade-in { animation: fadeIn 0.22s ease-out forwards; }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(6px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .login-yard-bg {
-            background-color: #0f172a;
-            background-image:
-                linear-gradient(135deg, rgba(2, 6, 23, 0.78) 0%, rgba(15, 23, 42, 0.66) 55%, rgba(30, 58, 138, 0.62) 100%),
-                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900'%3E%3Cdefs%3E%3ClinearGradient id='sky' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%231e3a8a'/%3E%3Cstop offset='55%25' stop-color='%23475569'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3ClinearGradient id='warehouse' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%23172554'/%3E%3Cstop offset='60%25' stop-color='%231e40af'/%3E%3Cstop offset='100%25' stop-color='%231d4ed8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1600' height='900' fill='url(%23sky)'/%3E%3Crect x='0' y='135' width='1600' height='255' fill='url(%23warehouse)'/%3E%3Crect x='0' y='355' width='1600' height='35' fill='%230f172a' opacity='0.55'/%3E%3Crect x='0' y='390' width='1600' height='510' fill='%23334155'/%3E%3Cg fill='%2364748b' opacity='0.35'%3E%3Crect x='0' y='520' width='1600' height='8'/%3E%3Crect x='0' y='690' width='1600' height='10'/%3E%3C/g%3E%3Cg opacity='0.9'%3E%3Crect x='70' y='455' width='220' height='98' rx='8' fill='%23facc15'/%3E%3Crect x='295' y='485' width='78' height='68' rx='6' fill='%23f8fafc'/%3E%3Crect x='95' y='553' width='265' height='22' rx='5' fill='%230f172a'/%3E%3Crect x='435' y='425' width='255' height='112' rx='8' fill='%23f8fafc'/%3E%3Crect x='695' y='460' width='80' height='77' rx='6' fill='%23e2e8f0'/%3E%3Crect x='460' y='537' width='295' height='24' rx='5' fill='%230f172a'/%3E%3Crect x='835' y='475' width='230' height='95' rx='8' fill='%23eab308'/%3E%3Crect x='860' y='570' width='190' height='22' rx='5' fill='%230f172a'/%3E%3Crect x='1135' y='440' width='255' height='108' rx='8' fill='%23e2e8f0'/%3E%3Crect x='1165' y='548' width='215' height='24' rx='5' fill='%230f172a'/%3E%3Crect x='1430' y='495' width='140' height='80' rx='8' fill='%23f59e0b'/%3E%3C/g%3E%3C/svg%3E");
-            background-size: cover;
-            background-position: center;
-        }
-
-        html.dark body {
-            background-color: #0f172a;
-            color: #e2e8f0;
-        }
-        html.dark ::-webkit-scrollbar-track { background: #1e293b; }
-        html.dark ::-webkit-scrollbar-thumb { background: #475569; }
-        html.dark ::-webkit-scrollbar-thumb:hover { background: #64748b; }
-
-        html.dark header {
-            background-color: #1e293b !important;
-            border-color: #334155 !important;
-        }
-        html.dark #app-screen .bg-white,
-        html.dark #modal-detalhes .bg-white,
-        html.dark #modal-cadastro .bg-white,
-        html.dark #modal-agregado .bg-white,
-        html.dark #modal-usuario .bg-white,
-        html.dark #modal-tipos .bg-white,
-        html.dark #modal-nova-aba .bg-white,
-        html.dark #modal-item-aba .bg-white,
-        html.dark #modal-incluir-banco .bg-white,
-        html.dark #modal-incluir-base .bg-white,
-        html.dark #modal-sla-pendencias .bg-white,
-        html.dark #modal-fin-manifestos .bg-white,
-        html.dark #modal-solicitacao-lider .bg-white {
-            background-color: #1e293b !important;
-            color: #f1f5f9;
-        }
-        html.dark #app-screen .bg-slate-50,
-        html.dark #app-screen .bg-slate-50\/80,
-        html.dark #app-screen .bg-slate-50\/90,
-        html.dark #app-screen .bg-slate-100 {
-            background-color: #0f172a !important;
-            color: #e2e8f0;
-        }
-        html.dark #app-screen .border-slate-200,
-        html.dark #app-screen .border-slate-200\/90,
-        html.dark #app-screen .border-slate-200\/80,
-        html.dark #app-screen .border-slate-300,
-        html.dark #app-screen .border-slate-100 {
-            border-color: #334155 !important;
-        }
-        html.dark #app-screen .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
-        html.dark #app-screen .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
-            border-color: #334155 !important;
-        }
-        html.dark #app-screen .text-slate-900,
-        html.dark #app-screen .text-slate-800 {
-            color: #f8fafc !important;
-        }
-        html.dark #app-screen .text-slate-700,
-        html.dark #app-screen .text-slate-600 {
-            color: #cbd5e1 !important;
-        }
-        html.dark #app-screen .text-slate-500,
-        html.dark #app-screen .text-slate-400 {
-            color: #94a3b8 !important;
-        }
-        html.dark #app-screen input,
-        html.dark #app-screen select,
-        html.dark #app-screen textarea {
-            background-color: #0f172a !important;
-            border-color: #475569 !important;
-            color: #f8fafc !important;
-        }
-        html.dark #app-screen tr:hover {
-            background-color: rgba(51, 65, 85, 0.45) !important;
-        }
-        html.dark #btn-toggle-theme {
-            background-color: #0f172a !important;
-            border-color: #475569 !important;
-            color: #facc15 !important;
-        }
-        html.dark #btn-toggle-theme:hover {
-            background-color: #334155 !important;
-        }
-        html.dark #btn-reset-demo {
-            background-color: #0f172a !important;
-            border-color: #475569 !important;
-            color: #cbd5e1 !important;
-        }
-    </style>
-</head>
-<body class="text-slate-800 antialiased min-h-screen flex flex-col">
-
-    <!-- Toast Notifications -->
-    <div id="toast-container" class="fixed top-4 right-4 z-[80] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-    <!-- ===================================================================== -->
-    <!-- TELA DE LOGIN                                                         -->
-    <!-- ===================================================================== -->
-    <div id="login-screen" class="min-h-screen flex flex-col items-center justify-center p-4 login-yard-bg relative overflow-hidden">
-        <div class="absolute inset-0 backdrop-blur-[5px] pointer-events-none"></div>
-
-        <div class="w-full max-w-md fade-in relative z-10">
-            <div class="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl overflow-hidden border border-white/25">
-                <div class="bg-slate-900 px-8 pt-7 pb-6 text-center relative overflow-hidden">
-                    <div class="absolute -top-10 -right-10 w-32 h-32 bg-blue-500/20 rounded-full blur-2xl"></div>
-                    <div class="inline-flex items-center justify-center gap-3.5 mb-1">
-                        <div class="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-600/30 shrink-0">
-                            <i class="fa-solid fa-truck-fast text-white text-xl"></i>
-                        </div>
-                        <div class="text-left leading-tight">
-                            <h1 class="text-xl font-extrabold text-white tracking-tight">Supera Transporte</h1>
-                            <p class="text-blue-300 text-[11px] uppercase tracking-wider font-semibold">Painel de Controle • Frota & Agregados</p>
-                        </div>
-                    </div>
-                </div>
-
-                <form id="login-form" class="p-8 space-y-5">
-                    <div>
-                        <label for="login-user" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Login</label>
-                        <div class="relative">
-                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                                <i class="fa-solid fa-user text-sm"></i>
-                            </span>
-                            <input type="text" id="login-user" required autocomplete="username" placeholder="Digite seu login"
-                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label for="login-pass" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Senha</label>
-                        <div class="relative">
-                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                                <i class="fa-solid fa-lock text-sm"></i>
-                            </span>
-                            <input type="password" id="login-pass" required autocomplete="current-password" placeholder="Digite sua senha"
-                                class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
-                            <button type="button" onclick="toggleLoginPassword()" aria-label="Mostrar ou ocultar senha"
-                                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
-                                <i id="login-eye-icon" class="fa-solid fa-eye text-sm"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="login-error" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2">
-                        <i class="fa-solid fa-circle-exclamation"></i>
-                        <span id="login-error-msg">Login ou senha inválidos. Verifique suas credenciais.</span>
-                    </div>
-
-                    <button type="submit"
-                        class="w-full bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold py-3 rounded-xl shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2 text-sm">
-                        <span>Entrar</span>
-                        <i class="fa-solid fa-arrow-right-to-bracket"></i>
-                    </button>
-
-                    <div class="pt-1 flex items-center justify-between gap-2 text-xs">
-                        <button type="button" onclick="sincronizarUsuariosRemoto(true)" class="text-blue-700 hover:text-blue-800 font-semibold inline-flex items-center gap-1.5">
-                            <i class="fa-solid fa-rotate"></i><span>Sincronizar nuvem</span>
-                        </button>
-                        <label class="inline-flex items-center gap-1.5 text-slate-600 cursor-pointer">
-                            <i class="fa-solid fa-file-import"></i><span>Importar JSON</span>
-                            <input type="file" accept=".json,application/json" class="hidden" onchange="importarUsuariosJson(this.files[0]); this.value='';">
-                        </label>
-                    </div>
-                </form>
-
-                <div class="px-8 py-4 bg-slate-50/90 border-t border-slate-200/80 text-center space-y-1">
-                    <p class="text-xs text-slate-500">
-                        Acesso restrito. Novos cadastros são realizados exclusivamente pelo <strong class="text-slate-700">Administrador</strong>.
-                    </p>
-                    <p id="sync-status-login" class="text-[11px] text-slate-500">Sync: aguardando configuração</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- MODAL OBRIGATÓRIO: TROCA DE SENHA INICIAL                             -->
-    <!-- ===================================================================== -->
-    <div id="modal-troca-senha-inicial" class="fixed inset-0 z-[75] hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden fade-in border border-amber-200">
-            <div class="px-6 py-4 bg-slate-900 text-white flex items-center gap-3">
-                <div class="w-9 h-9 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center">
-                    <i class="fa-solid fa-shield-halved"></i>
-                </div>
-                <div>
-                    <h3 class="text-base font-bold">Troca de Senha Obrigatória</h3>
-                    <p id="troca-senha-user-info" class="text-[11px] text-slate-300">Senha temporária</p>
-                </div>
-            </div>
-            <form id="form-troca-senha-inicial" class="p-6 space-y-4">
-                <div class="bg-amber-50 border border-amber-200 text-amber-900 text-xs rounded-xl p-3.5 leading-relaxed">
-                    Você entrou utilizando uma senha <strong>temporária</strong>. Por segurança, crie uma nova senha pessoal. Após salvar, você voltará para a tela de login e deverá entrar com a sua nova senha.
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nova Senha Pessoal *</label>
-                    <input type="password" id="nova-senha-pessoal" required minlength="6" placeholder="Mínimo 6 caracteres (diferente da temporária)"
-                        class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Confirmar Nova Senha *</label>
-                    <input type="password" id="confirmar-senha-pessoal" required minlength="6" placeholder="Repita a nova senha"
-                        class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
-                </div>
-                <div id="troca-senha-erro" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs px-3 py-2 rounded-lg"></div>
-                <div class="pt-2 flex items-center justify-end gap-2.5">
-                    <button type="button" onclick="cancelarTrocaSenhaInicial()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Sair</button>
-                    <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition">Salvar e Voltar ao Login</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- APLICAÇÃO PRINCIPAL                                                   -->
-    <!-- ===================================================================== -->
-    <div id="app-screen" class="hidden min-h-screen flex">
-        <div id="sidebar-overlay" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
-
-        <!-- Sidebar Dark -->
-        <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-52 bg-slate-900 text-slate-100 flex flex-col transition-transform duration-200 -translate-x-full lg:translate-x-0 shrink-0 shadow-xl">
-            <div class="h-14 px-3.5 flex items-center justify-between border-b border-slate-800">
-                <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center shadow shadow-blue-600/30 shrink-0">
-                        <i class="fa-solid fa-truck-fast text-white text-base"></i>
-                    </div>
-                    <div class="leading-tight">
-                        <div class="font-bold text-sm text-white">Supera Transporte</div>
-                        <div class="text-[10px] text-slate-400 uppercase tracking-wider">Frota & Agregados</div>
-                    </div>
-                </div>
-                <button class="lg:hidden text-slate-400 hover:text-white p-1" onclick="toggleSidebar(false)">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-
-            <nav class="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
-                <div class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Menu Principal</div>
-
-                <button id="nav-visao-geral" onclick="navegar('visao-geral')"
-                    class="nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
-                    <i class="fa-solid fa-chart-pie w-5 text-center"></i>
-                    <span>Visão Geral</span>
-                </button>
-
-                <button id="nav-sla" onclick="navegar('sla')"
-                    class="nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
-                    <i class="fa-solid fa-gauge-high w-5 text-center"></i>
-                    <span>SLA</span>
-                </button>
-
-                <button id="nav-financeiro" onclick="navegar('financeiro')"
-                    class="nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
-                    <i class="fa-solid fa-wallet w-5 text-center"></i>
-                    <span>Financeiro</span>
-                </button>
-
-                <button id="nav-cadastro" onclick="navegar('cadastro')"
-                    class="nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
-                    <i class="fa-solid fa-truck w-5 text-center"></i>
-                    <span id="nav-cadastro-label">Cadastro</span>
-                </button>
-
-                <button id="nav-usuarios" onclick="navegar('usuarios')"
-                    class="nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
-                    <i class="fa-solid fa-users-gear w-5 text-center"></i>
-                    <span>Usuários</span>
-                </button>
-
-                <button id="nav-configuracoes" onclick="navegar('configuracoes')"
-                    class="nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
-                    <i class="fa-solid fa-gear w-5 text-center"></i>
-                    <span>Configurações</span>
-                </button>
-
-                <div id="custom-tabs-section" class="hidden pt-3">
-                    <div class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Abas Personalizadas</div>
-                    <div id="custom-tabs-nav" class="space-y-1"></div>
-                </div>
-
-                <div id="admin-add-tab-wrap" class="hidden pt-3 px-1">
-                    <button type="button" onclick="abrirModalNovaAba()"
-                        class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-blue-300 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 transition">
-                        <i class="fa-solid fa-plus"></i>
-                        <span>
+    window.addEventListener("DOMContentLoaded", () => {
+        sincronizarSupabaseUsuarios(false);
+    });
+})();
+</script>

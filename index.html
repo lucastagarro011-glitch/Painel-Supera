@@ -1,49 +1,56 @@
 <script>
-(function () {
-    const SUPABASE_USERS_URL = "https://kudvdwzjgzuaqbbxsief.supabase.co/rest/v1/painel_usuarios?project_id=eq.Painel-Supera&select=login,payload";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_t2OLR7i8ll9N3wqV3uZhIw_9X9XGi77I";
+const SUPABASE_CONFIG = {
+  url: localStorage.getItem('frota_supabase_url') || '',
+  anonKey: localStorage.getItem('frota_supabase_anon_key') || '',
+  tabelaUsuarios: 'painel_usuarios',
+  intervaloMs: 60000 // 1 minuto
+};
 
-    function atualizarStatusSync(texto, isErro = false) {
-        const el = document.getElementById("sync-status-login");
-        if (!el) return;
-        el.textContent = texto;
-        el.classList.toggle("text-red-600", isErro);
-        el.classList.toggle("text-emerald-700", !isErro);
-    }
+let syncTimerId = null;
 
-    async function sincronizarSupabaseUsuarios(manual = false) {
-        if (manual) atualizarStatusSync("Sync: sincronizando com Supabase...");
-        try {
-            const resp = await fetch(SUPABASE_USERS_URL, {
-                headers: {
-                    apikey: SUPABASE_PUBLISHABLE_KEY,
-                    Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
-                }
-            });
-            const rawText = await resp.text();
-            console.log(resp.status, rawText);
+function atualizarStatusSync(texto) {
+  const el = document.getElementById('sync-status-login');
+  if (el) el.textContent = texto;
+}
 
-            if (!resp.ok) {
-                atualizarStatusSync(`Sync: erro HTTP ${resp.status}`, true);
-                return null;
-            }
-
-            const registros = JSON.parse(rawText);
-            localStorage.setItem("frota_supera_supabase_usuarios", JSON.stringify(registros));
-            atualizarStatusSync(`Sync: ${Array.isArray(registros) ? registros.length : 0} registro(s) carregado(s)`);
-            return registros;
-        } catch (err) {
-            console.error(err);
-            atualizarStatusSync("Sync: falha de conexão com Supabase", true);
-            return null;
-        }
-    }
-
-    // Mantém compatibilidade com o botão "Sincronizar nuvem" do login
-    window.sincronizarUsuariosRemoto = sincronizarSupabaseUsuarios;
-
-    window.addEventListener("DOMContentLoaded", () => {
-        sincronizarSupabaseUsuarios(false);
+async function sincronizarUsuariosRemoto(manual = false) {
+  if (!SUPABASE_CONFIG.url || !SUPABASE_CONFIG.anonKey) {
+    atualizarStatusSync('Sync: offline (configure URL e anon key do Supabase)');
+    return false;
+  }
+  try {
+    atualizarStatusSync('Sync: sincronizando...');
+    const endpoint = `${SUPABASE_CONFIG.url.replace(/\/+$/, '')}/rest/v1/${SUPABASE_CONFIG.tabelaUsuarios}?select=*`;
+    const resp = await fetch(endpoint, {
+      headers: {
+        apikey: SUPABASE_CONFIG.anonKey,
+        Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`
+      }
     });
-})();
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const usuarios = await resp.json();
+    localStorage.setItem('frota_supera_usuarios_cache', JSON.stringify(usuarios));
+    atualizarStatusSync(`Sync: atualizado às ${new Date().toLocaleTimeString('pt-BR')}`);
+    if (manual && typeof showToast === 'function') {
+      showToast('Usuários sincronizados com o Supabase.', 'success');
+    }
+    return true;
+  } catch (err) {
+    atualizarStatusSync(`Sync: falha (${err.message})`);
+    return false;
+  }
+}
+
+function iniciarSyncAutomatico() {
+  if (syncTimerId) clearInterval(syncTimerId);
+  sincronizarUsuariosRemoto(false);
+  syncTimerId = setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      sincronizarUsuariosRemoto(false);
+    }
+  }, SUPABASE_CONFIG.intervaloMs);
+}
+
+window.sincronizarUsuariosRemoto = sincronizarUsuariosRemoto;
+window.addEventListener('DOMContentLoaded', iniciarSyncAutomatico);
 </script>

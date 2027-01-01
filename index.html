@@ -20,6 +20,22 @@
             ico.className = isPwd ? 'fa-solid fa-eye-slash text-sm' : 'fa-solid fa-eye text-sm';
         }
         window.toggleLoginPassword = toggleLoginPassword;
+
+        function aplicarTema(tema) {
+            const isDark = tema === 'dark';
+            document.documentElement.classList.toggle('dark', isDark);
+            const ico = document.getElementById('theme-icon');
+            const lbl = document.getElementById('theme-label');
+            if (ico) ico.className = isDark ? 'fa-solid fa-sun text-sm' : 'fa-solid fa-moon text-sm';
+            if (lbl) lbl.textContent = isDark ? 'Claro' : 'Escuro';
+        }
+        function toggleTheme() {
+            const novo = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+            localStorage.setItem('frota_supera_theme', novo);
+            aplicarTema(novo);
+        }
+        window.toggleTheme = toggleTheme;
+        aplicarTema(localStorage.getItem('frota_supera_theme') || 'light');
     </script>
     <style>
         body {
@@ -45,6 +61,94 @@
                 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900'%3E%3Cdefs%3E%3ClinearGradient id='sky' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%231e3a8a'/%3E%3Cstop offset='55%25' stop-color='%23475569'/%3E%3Cstop offset='100%25' stop-color='%2394a3b8'/%3E%3C/linearGradient%3E%3ClinearGradient id='warehouse' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%23172554'/%3E%3Cstop offset='60%25' stop-color='%231e40af'/%3E%3Cstop offset='100%25' stop-color='%231d4ed8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1600' height='900' fill='url(%23sky)'/%3E%3Crect x='0' y='135' width='1600' height='255' fill='url(%23warehouse)'/%3E%3Crect x='0' y='355' width='1600' height='35' fill='%230f172a' opacity='0.55'/%3E%3Crect x='0' y='390' width='1600' height='510' fill='%23334155'/%3E%3Cg fill='%2364748b' opacity='0.35'%3E%3Crect x='0' y='520' width='1600' height='8'/%3E%3Crect x='0' y='690' width='1600' height='10'/%3E%3C/g%3E%3Cg opacity='0.9'%3E%3Crect x='70' y='455' width='220' height='98' rx='8' fill='%23facc15'/%3E%3Crect x='295' y='485' width='78' height='68' rx='6' fill='%23f8fafc'/%3E%3Crect x='95' y='553' width='265' height='22' rx='5' fill='%230f172a'/%3E%3Crect x='435' y='425' width='255' height='112' rx='8' fill='%23f8fafc'/%3E%3Crect x='695' y='460' width='80' height='77' rx='6' fill='%23e2e8f0'/%3E%3Crect x='460' y='537' width='295' height='24' rx='5' fill='%230f172a'/%3E%3Crect x='835' y='475' width='230' height='95' rx='8' fill='%23eab308'/%3E%3Crect x='860' y='570' width='190' height='22' rx='5' fill='%230f172a'/%3E%3Crect x='1135' y='440' width='255' height='108' rx='8' fill='%23e2e8f0'/%3E%3Crect x='1165' y='548' width='215' height='24' rx='5' fill='%230f172a'/%3E%3Crect x='1430' y='495' width='140' height='80' rx='8' fill='%23f59e0b'/%3E%3C/g%3E%3C/svg%3E");
             background-size: cover;
             background-position: center;
+        }
+
+        /* Modo Escuro */
+        html.dark body {
+            background-color: #0f172a;
+            color: #e2e8f0;
+        }
+        html.dark ::-webkit-scrollbar-track { background: #1e293b; }
+        html.dark ::-webkit-scrollbar-thumb { background: #475569; }
+        html.dark ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        html.dark header {
+            background-color: #1e293b !important;
+            border-color: #334155 !important;
+        }
+        html.dark #app-screen .bg-white,
+        html.dark #modal-detalhes .bg-white,
+        html.dark #modal-cadastro .bg-white,
+        html.dark #modal-agregado .bg-white,
+        html.dark #modal-usuario .bg-white,
+        html.dark #modal-tipos .bg-white,
+        html.dark #modal-nova-aba .bg-white,
+        html.dark #modal-item-aba .bg-white,
+        html.dark #modal-incluir-banco .bg-white,
+        html.dark #modal-incluir-base .bg-white,
+        html.dark #modal-sla-pendencias .bg-white,
+        html.dark #modal-fin-manifestos .bg-white,
+        html.dark #modal-solicitacao-lider .bg-white {
+            background-color: #1e293b !important;
+            color: #f1f5f9;
+        }
+        html.dark #app-screen .bg-slate-50,
+        html.dark #app-screen .bg-slate-50\/80,
+        html.dark #app-screen .bg-slate-50\/90,
+        html.dark #app-screen .bg-slate-100 {
+            background-color: #0f172a !important;
+            color: #e2e8f0;
+        }
+        html.dark #app-screen .border-slate-200,
+        html.dark #app-screen .border-slate-200\/90,
+        html.dark #app-screen .border-slate-200\/80,
+        html.dark #app-screen .border-slate-300,
+        html.dark #app-screen .border-slate-100 {
+            border-color: #334155 !important;
+        }
+        html.dark #app-screen .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+        html.dark #app-screen .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+            border-color: #334155 !important;
+        }
+        html.dark #app-screen .text-slate-900,
+        html.dark #app-screen .text-slate-800 {
+            color: #f8fafc !important;
+        }
+        html.dark #app-screen .text-slate-700,
+        html.dark #app-screen .text-slate-600 {
+            color: #cbd5e1 !important;
+        }
+        html.dark #app-screen .text-slate-500,
+        html.dark #app-screen .text-slate-400 {
+            color: #94a3b8 !important;
+        }
+        html.dark #app-screen input,
+        html.dark #app-screen select,
+        html.dark #app-screen textarea {
+            background-color: #0f172a !important;
+            border-color: #475569 !important;
+            color: #f8fafc !important;
+        }
+        html.dark #app-screen tr:hover {
+            background-color: rgba(51, 65, 85, 0.45) !important;
+        }
+        html.dark #btn-toggle-theme {
+            background-color: #0f172a !important;
+            border-color: #475569 !important;
+            color: #facc15 !important;
+        }
+        html.dark #btn-toggle-theme:hover {
+            background-color: #334155 !important;
+        }
+        html.dark #topbar-scope-badge {
+            background-color: rgba(37, 99, 235, 0.2) !important;
+            border-color: rgba(59, 130, 246, 0.4) !important;
+            color: #93c5fd !important;
+        }
+        html.dark #btn-reset-demo {
+            background-color: #0f172a !important;
+            border-color: #475569 !important;
+            color: #cbd5e1 !important;
         }
     </style>
 </head>
@@ -166,8 +270,8 @@
         <div id="sidebar-overlay" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
 
         <!-- Sidebar Dark -->
-        <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-slate-900 text-slate-100 flex flex-col transition-transform duration-200 -translate-x-full lg:translate-x-0 shrink-0 shadow-xl">
-            <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800">
+        <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-52 bg-slate-900 text-slate-100 flex flex-col transition-transform duration-200 -translate-x-full lg:translate-x-0 shrink-0 shadow-xl">
+            <div class="h-14 px-3.5 flex items-center justify-between border-b border-slate-800">
                 <div class="flex items-center gap-3">
                     <div class="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center shadow shadow-blue-600/30 shrink-0">
                         <i class="fa-solid fa-truck-fast text-white text-base"></i>
@@ -182,41 +286,41 @@
                 </button>
             </div>
 
-            <nav class="flex-1 px-3 py-5 space-y-1 overflow-y-auto">
+            <nav class="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
                 <div class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Menu Principal</div>
 
                 <button id="nav-visao-geral" onclick="navegar('visao-geral')"
-                    class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    class="nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
                     <i class="fa-solid fa-chart-pie w-5 text-center"></i>
                     <span>Visão Geral</span>
                 </button>
 
                 <button id="nav-sla" onclick="navegar('sla')"
-                    class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    class="nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
                     <i class="fa-solid fa-gauge-high w-5 text-center"></i>
                     <span>SLA</span>
                 </button>
 
                 <button id="nav-financeiro" onclick="navegar('financeiro')"
-                    class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    class="nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
                     <i class="fa-solid fa-wallet w-5 text-center"></i>
                     <span>Financeiro</span>
                 </button>
 
                 <button id="nav-cadastro" onclick="navegar('cadastro')"
-                    class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    class="nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
                     <i class="fa-solid fa-truck w-5 text-center"></i>
                     <span id="nav-cadastro-label">Cadastro</span>
                 </button>
 
                 <button id="nav-usuarios" onclick="navegar('usuarios')"
-                    class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    class="nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
                     <i class="fa-solid fa-users-gear w-5 text-center"></i>
                     <span>Usuários</span>
                 </button>
 
                 <button id="nav-configuracoes" onclick="navegar('configuracoes')"
-                    class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    class="nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
                     <i class="fa-solid fa-gear w-5 text-center"></i>
                     <span>Configurações</span>
                 </button>
@@ -235,7 +339,7 @@
                 </div>
             </nav>
 
-            <div class="p-4 border-t border-slate-800 bg-slate-950/50">
+            <div class="p-3 border-t border-slate-800 bg-slate-950/50">
                 <div class="flex items-center gap-3 mb-3">
                     <div id="sidebar-avatar" class="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center font-bold text-sm text-white shrink-0">A</div>
                     <div class="min-w-0 flex-1">
@@ -266,6 +370,12 @@
                 </div>
 
                 <div class="flex items-center gap-3">
+                    <button id="btn-toggle-theme" type="button" onclick="toggleTheme()" title="Alternar modo escuro / claro"
+                        aria-label="Alternar modo escuro ou claro"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 border border-slate-200 transition">
+                        <i id="theme-icon" class="fa-solid fa-moon text-sm"></i>
+                        <span id="theme-label" class="hidden md:inline">Escuro</span>
+                    </button>
                     <span id="topbar-scope-badge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
                         <i class="fa-solid fa-shield-halved text-[11px]"></i>
                         <span id="topbar-scope-text">Acesso Total</span>
@@ -361,7 +471,7 @@
                     </div>
 
                     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-                        <div class="xl:col-span-2 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-sm">
+                        <div class="order-2 xl:order-1 xl:col-span-2 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-sm">
                             <h2 class="text-base font-bold text-slate-900 mb-1">Diretrizes Operacionais de CNH e Veículo</h2>
                             <p class="text-xs text-slate-500 mb-4">Referência de enquadramento conforme a planilha de Visão Geral</p>
                             <div class="overflow-x-auto">
@@ -381,7 +491,7 @@
                             </div>
                         </div>
 
-                        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-sm flex flex-col">
+                        <div class="order-1 xl:order-2 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-sm flex flex-col">
                             <div class="flex items-center justify-between gap-2 mb-3">
                                 <h2 class="text-base font-bold text-slate-900">Painel de Alertas</h2>
                                 <select id="filtro-ordem-alertas" onchange="renderListaAlertas()" aria-label="Ordenar alertas"
@@ -5118,7 +5228,7 @@
             section.classList.toggle('hidden', !visiveis.length);
             nav.innerHTML = visiveis.map(t => `
                 <button id="nav-custom-${t.id}" onclick="navegar('custom-tab', '${t.id}')"
-                    class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    class="nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
                     <i class="fa-solid ${t.icone || 'fa-layer-group'} w-5 text-center"></i>
                     <span class="truncate">${t.nome}</span>
                 </button>
@@ -5264,6 +5374,7 @@
         }
 
         (function init() {
+            aplicarTema(localStorage.getItem("frota_supera_theme") || "light");
             carregarDados();
             if (!usuarios.length) {
                 document.getElementById('login-form').insertAdjacentHTML('afterbegin', '<p id="aviso-primeiro-acesso" class="text-xs bg-blue-50 text-blue-800 border border-blue-200 rounded-xl p-3">Primeiro acesso: escolha o login e a senha do administrador (mínimo 8 caracteres).</p>');

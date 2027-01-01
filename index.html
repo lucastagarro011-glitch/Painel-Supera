@@ -725,7 +725,7 @@
                         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-200">
                             <div>
                                 <h2 class="text-base font-bold text-slate-900">Integração de API</h2>
-                                <p class="text-xs text-slate-500">Configure os parâmetros para conectar este painel ao sistema já existente.</p>
+                                <p class="text-xs text-slate-500">Ligação com o sistema Brudam da Supera.</p>
                             </div>
                             <span id="api-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 self-start sm:self-auto">
                                 <i class="fa-solid fa-circle text-[8px]"></i>
@@ -734,77 +734,42 @@
                         </div>
 
                         <form id="form-cfg-api" class="space-y-4">
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="api-base-url" class="block text-xs font-semibold text-slate-600 mb-1">Endereço do Brudam *</label>
+                                    <input id="api-base-url" type="url" required placeholder="https://supera.brudam.com.br" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label for="api-login-path" class="block text-xs font-semibold text-slate-600 mb-1">Caminho do login *</label>
+                                    <input id="api-login-path" type="text" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label for="api-usuario" class="block text-xs font-semibold text-slate-600 mb-1">Usuário da API</label>
+                                    <input id="api-usuario" type="text" autocomplete="off" placeholder="Gerado no Brudam, em Acesso API" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label for="api-senha" class="block text-xs font-semibold text-slate-600 mb-1">Senha da API</label>
+                                    <input id="api-senha" type="password" autocomplete="new-password" placeholder="Não fica salva após fechar o navegador" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label for="api-proxy-url" class="block text-xs font-semibold text-slate-600 mb-1">URL do intermediário (se o navegador bloquear)</label>
+                                    <input id="api-proxy-url" type="url" placeholder="https://seu-worker.workers.dev" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label for="api-timeout" class="block text-xs font-semibold text-slate-600 mb-1">Tempo limite (ms)</label>
+                                    <input id="api-timeout" type="number" min="1000" max="60000" step="500" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                                </div>
                                 <div class="md:col-span-2">
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">URL Base da API *</label>
-                                    <input type="url" id="api-base-url" required placeholder="https://api.sistemaexistente.com.br/v1"
-                                        class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tipo de Autenticação</label>
-                                    <select id="api-auth-type" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
-                                        <option value="bearer">Bearer Token</option>
-                                        <option value="apikey">API Key (Header)</option>
-                                        <option value="basic">Basic Auth</option>
-                                        <option value="none">Sem autenticação</option>
-                                    </select>
+                                    <label for="api-consulta" class="block text-xs font-semibold text-slate-600 mb-1">Caminho de consulta para testar (opcional)</label>
+                                    <input id="api-consulta" type="text" placeholder="Copie da documentação da Brudam" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
                                 </div>
                             </div>
-
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nome do Header</label>
-                                    <input type="text" id="api-header-name" placeholder="Authorization ou X-API-Key"
-                                        class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
-                                </div>
-                                <div class="md:col-span-2">
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Token / Chave de API</label>
-                                    <input type="password" id="api-token" placeholder="Cole aqui o token ou chave do sistema existente"
-                                        class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
-                                </div>
+                            <div class="flex flex-wrap justify-end gap-2 pt-2">
+                                <button type="button" onclick="testarConexaoApi()" class="px-4 py-2 text-xs font-semibold border rounded-lg transition inline-flex items-center gap-1.5 text-slate-700 bg-slate-100 hover:bg-slate-200 border-slate-300"><i class="fa-solid fa-satellite-dish"></i><span>Conectar e testar</span></button>
+                                <button type="button" onclick="exportarConfigApiJson()" class="px-4 py-2 text-xs font-semibold border rounded-lg transition inline-flex items-center gap-1.5 text-slate-700 bg-white hover:bg-slate-50 border-slate-300"><i class="fa-solid fa-download"></i><span>Exportar JSON</span></button>
+                                <button type="submit" class="px-4 py-2 text-xs font-semibold border rounded-lg transition inline-flex items-center gap-1.5 text-white bg-blue-600 hover:bg-blue-700 border-blue-600"><i class="fa-solid fa-floppy-disk"></i><span>Salvar API</span></button>
                             </div>
-
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Endpoint Bancos (opcional)</label>
-                                    <input type="text" id="api-endpoint-bancos" placeholder="/bancos"
-                                        class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Endpoint Frota / Agregados</label>
-                                    <input type="text" id="api-endpoint-frota" placeholder="/agregados"
-                                        class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Timeout (ms)</label>
-                                    <input type="number" id="api-timeout" min="1000" max="60000" step="500" value="10000"
-                                        class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
-                                </div>
-                            </div>
-
-                            <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
-                                <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-                                    <input type="checkbox" id="api-enabled" class="rounded text-blue-600">
-                                    <span>Ativar sincronização com o sistema externo</span>
-                                </label>
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <button type="button" onclick="testarConexaoApi()"
-                                        class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg transition inline-flex items-center gap-1.5">
-                                        <i class="fa-solid fa-satellite-dish"></i>
-                                        <span>Testar Conexão</span>
-                                    </button>
-                                    <button type="button" onclick="exportarConfigApiJson()"
-                                        class="px-4 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition inline-flex items-center gap-1.5">
-                                        <i class="fa-solid fa-download"></i>
-                                        <span>Exportar JSON</span>
-                                    </button>
-                                    <button type="submit"
-                                        class="px-5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition inline-flex items-center gap-1.5">
-                                        <i class="fa-solid fa-floppy-disk"></i>
-                                        <span>Salvar API</span>
-                                    </button>
-                                </div>
-                            </div>
+                            <pre id="api-resposta" aria-live="polite" class="hidden max-h-72 overflow-auto whitespace-pre-wrap break-all bg-slate-900 text-slate-100 text-xs rounded-lg p-3"></pre>
                         </form>
                     </div>
 
@@ -1546,16 +1511,16 @@
         };
 
         const API_PADRAO = {
-            baseUrl: '',
-            authType: 'bearer',
-            headerName: 'Authorization',
-            token: '',
-            endpointBancos: '/bancos',
-            endpointFrota: '/agregados',
+            baseUrl: 'https://supera.brudam.com.br',
+            loginPath: '/api/v1/acesso/auth/login',
+            usuario: '',
+            proxyUrl: '',
+            consulta: '',
             timeout: 10000,
-            enabled: false,
             lastTest: 'Não testado'
         };
+        const KEY_SENHA_API = 'frota_supera_senha_api';
+        let tokenBrudam = '';
 
         const BANCOS_PADRAO = [
             { cod: '380', nome: 'PICPAY SERVIÇOS S.A.', status: 'INATIVO' },
@@ -1739,6 +1704,9 @@
 
                 const apiRaw = localStorage.getItem(KEY_CFG_API);
                 cfgApi = apiRaw ? { ...clonarPadrao(API_PADRAO), ...JSON.parse(apiRaw) } : clonarPadrao(API_PADRAO);
+                // Descarta campos da configuração antiga (inclusive o token salvo em texto)
+                cfgApi = Object.fromEntries(Object.keys(API_PADRAO).map(k => [k, cfgApi[k] || API_PADRAO[k]]));
+                if (apiRaw) localStorage.setItem(KEY_CFG_API, JSON.stringify(cfgApi));
                 if (!apiRaw) localStorage.setItem(KEY_CFG_API, JSON.stringify(cfgApi));
 
                 const bRaw = localStorage.getItem(KEY_BANCOS);
@@ -2605,15 +2573,13 @@
                 const el = document.getElementById(id);
                 if (el) el.value = val;
             };
-            setVal('api-base-url', cfgApi?.baseUrl || '');
-            setVal('api-auth-type', cfgApi?.authType || 'bearer');
-            setVal('api-header-name', cfgApi?.headerName || 'Authorization');
-            setVal('api-token', cfgApi?.token || '');
-            setVal('api-endpoint-bancos', cfgApi?.endpointBancos || '/bancos');
-            setVal('api-endpoint-frota', cfgApi?.endpointFrota || '/agregados');
+            setVal('api-base-url', cfgApi?.baseUrl || API_PADRAO.baseUrl);
+            setVal('api-login-path', cfgApi?.loginPath || API_PADRAO.loginPath);
+            setVal('api-usuario', cfgApi?.usuario || '');
+            setVal('api-senha', sessionStorage.getItem(KEY_SENHA_API) || '');
+            setVal('api-proxy-url', cfgApi?.proxyUrl || '');
+            setVal('api-consulta', cfgApi?.consulta || '');
             setVal('api-timeout', cfgApi?.timeout || 10000);
-            const enabledEl = document.getElementById('api-enabled');
-            if (enabledEl) enabledEl.checked = Boolean(cfgApi?.enabled);
             atualizarBadgeApi();
         }
 
@@ -2631,19 +2597,33 @@
             badge.innerHTML = `<i class="fa-solid fa-circle text-[8px]"></i><span>${status}</span>`;
         }
 
-        document.getElementById('form-cfg-api')?.addEventListener('submit', (e) => {
-            e.preventDefault();
+        const valorApi = id => document.getElementById(id).value.trim();
+
+        function lerFormularioApi() {
+            let base;
+            try { base = new URL(valorApi('api-base-url')); } catch { throw new Error('Endereço do Brudam inválido.'); }
+            const proxy = valorApi('api-proxy-url').replace(/\/+$/, '');
+            if (base.protocol !== 'https:' || (proxy && !proxy.startsWith('https://'))) throw new Error('Use endereços que comecem com https://');
+            const caminho = c => c && '/' + c.replace(/^\/+/, '');
             cfgApi = {
                 ...cfgApi,
-                baseUrl: document.getElementById('api-base-url').value.trim(),
-                authType: document.getElementById('api-auth-type').value,
-                headerName: document.getElementById('api-header-name').value.trim() || 'Authorization',
-                token: document.getElementById('api-token').value.trim(),
-                endpointBancos: document.getElementById('api-endpoint-bancos').value.trim() || '/bancos',
-                endpointFrota: document.getElementById('api-endpoint-frota').value.trim() || '/agregados',
-                timeout: Number(document.getElementById('api-timeout').value) || 10000,
-                enabled: document.getElementById('api-enabled').checked
+                baseUrl: base.origin,
+                loginPath: caminho(valorApi('api-login-path')) || API_PADRAO.loginPath,
+                usuario: valorApi('api-usuario'),
+                proxyUrl: proxy,
+                consulta: caminho(valorApi('api-consulta')),
+                timeout: Number(valorApi('api-timeout')) || 10000
             };
+            const senha = document.getElementById('api-senha').value;
+            sessionStorage.setItem(KEY_SENHA_API, senha);
+            return senha;
+        }
+
+        document.getElementById('form-cfg-api')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            try { lerFormularioApi(); } catch (err) { mostrarToast(err.message, 'error'); return; }
+            tokenBrudam = '';
+            cfgApi.lastTest = 'Não testado';
             salvarTudo();
             atualizarBadgeApi();
             mostrarToast('Configurações de API salvas com sucesso!');
@@ -2824,41 +2804,69 @@
             if (abaAtiva === 'financeiro') renderFinanceiro();
         });
 
-        async function testarConexaoApi() {
-            const url = document.getElementById('api-base-url').value.trim();
-            if (!url) {
-                mostrarToast('Informe a URL base da API para testar.', 'error');
-                return;
-            }
-            const headers = { 'Accept': 'application/json' };
-            const authType = document.getElementById('api-auth-type').value;
-            const headerName = document.getElementById('api-header-name').value.trim() || 'Authorization';
-            const token = document.getElementById('api-token').value.trim();
-            if (authType === 'bearer' && token) headers[headerName] = `Bearer ${token}`;
-            else if (authType === 'apikey' && token) headers[headerName] = token;
-            else if (authType === 'basic' && token) headers[headerName] = `Basic ${token}`;
-
+        async function chamarBrudam(caminho, opcoes = {}) {
             const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), Number(document.getElementById('api-timeout').value) || 10000);
+            const timer = setTimeout(() => controller.abort(), cfgApi.timeout);
             try {
-                const res = await fetch(url, { method: 'GET', headers, signal: controller.signal });
-                cfgApi.lastTest = `Conectado (HTTP ${res.status})`;
-                salvarTudo();
-                atualizarBadgeApi();
-                mostrarToast(`Resposta da API: HTTP ${res.status}`, 'success');
+                const res = await fetch((cfgApi.proxyUrl || cfgApi.baseUrl) + caminho, {
+                    ...opcoes,
+                    headers: {
+                        Accept: 'application/json',
+                        ...(opcoes.body ? { 'Content-Type': 'application/json' } : {}),
+                        ...(tokenBrudam ? { Authorization: `Bearer ${tokenBrudam}` } : {})
+                    },
+                    signal: controller.signal
+                });
+                const texto = await res.text();
+                let dados = null;
+                try { dados = JSON.parse(texto); } catch { /* resposta não é JSON */ }
+                if (!res.ok) throw new Error(`HTTP ${res.status}: ${dados?.message || 'requisição recusada'}`);
+                if (!dados) throw new Error('A resposta não veio em JSON. Confira o caminho.');
+                return dados;
             } catch (err) {
-                cfgApi.lastTest = 'Falha na conexão (CORS/rede)';
-                salvarTudo();
-                atualizarBadgeApi();
-                mostrarToast('Não foi possível conectar diretamente (verifique URL, CORS ou rede).', 'error');
+                if (err.name === 'AbortError') throw new Error('Tempo limite esgotado.');
+                if (err instanceof TypeError) throw new Error('Sem resposta: confira a rede ou configure o intermediário (bloqueio CORS).');
+                throw err;
             } finally {
                 clearTimeout(timer);
             }
         }
 
+        async function entrarNoBrudam(senha) {
+            tokenBrudam = '';
+            const r = await chamarBrudam(cfgApi.loginPath, {
+                method: 'POST',
+                body: JSON.stringify({ usuario: cfgApi.usuario, senha })
+            });
+            tokenBrudam = r?.data?.access_key || r?.access_key || r?.token || '';
+            if (!tokenBrudam) throw new Error(r?.message || 'Login sem chave de acesso na resposta.');
+        }
+
+        async function testarConexaoApi() {
+            const saida = document.getElementById('api-resposta');
+            saida.classList.add('hidden');
+            try {
+                const senha = lerFormularioApi();
+                if (!cfgApi.usuario || !senha) throw new Error('Informe o usuário e a senha da API.');
+                await entrarNoBrudam(senha);
+                if (cfgApi.consulta) {
+                    const dados = await chamarBrudam(cfgApi.consulta);
+                    saida.textContent = JSON.stringify(dados, null, 2).slice(0, 20000);
+                    saida.classList.remove('hidden');
+                }
+                cfgApi.lastTest = 'Conectado ao Brudam';
+                mostrarToast('Conectado ao Brudam.');
+            } catch (err) {
+                cfgApi.lastTest = tokenBrudam ? 'Erro na consulta' : 'Falha na conexão';
+                mostrarToast(err.message, 'error');
+            }
+            salvarTudo();
+            atualizarBadgeApi();
+        }
+
         function exportarConfigApiJson() {
             const payload = {
-                api: { ...cfgApi, token: cfgApi.token ? '***OCULTO***' : '' },
+                api: { ...cfgApi, usuario: cfgApi.usuario ? '***OCULTO***' : '' },
                 bancos
             };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });

@@ -759,13 +759,29 @@
                                     <label for="api-timeout" class="block text-xs font-semibold text-slate-600 mb-1">Tempo limite (ms)</label>
                                     <input id="api-timeout" type="number" min="1000" max="60000" step="500" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
                                 </div>
-                                <div class="md:col-span-2">
-                                    <label for="api-consulta" class="block text-xs font-semibold text-slate-600 mb-1">Caminho de consulta para testar (opcional)</label>
-                                    <input id="api-consulta" type="text" placeholder="Copie da documentação da Brudam" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                                <div>
+                                    <label for="api-rota-agregados" class="block text-xs font-semibold text-slate-600 mb-1">Lista de agregados</label>
+                                    <input id="api-rota-agregados" type="text" placeholder="Caminho informado pela Brudam" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label for="api-rota-agregado" class="block text-xs font-semibold text-slate-600 mb-1">Detalhe do agregado (se precisar abrir)</label>
+                                    <input id="api-rota-agregado" type="text" placeholder="Caminho com {id}" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label for="api-rota-manifestos" class="block text-xs font-semibold text-slate-600 mb-1">Lista de manifestos</label>
+                                    <input id="api-rota-manifestos" type="text" placeholder="Pode usar {inicio} e {fim}" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label for="api-rota-manifesto" class="block text-xs font-semibold text-slate-600 mb-1">Detalhe do manifesto</label>
+                                    <input id="api-rota-manifesto" type="text" placeholder="Caminho com {id}" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label for="api-rota-minuta" class="block text-xs font-semibold text-slate-600 mb-1">Detalhe da minuta (se precisar abrir)</label>
+                                    <input id="api-rota-minuta" type="text" placeholder="Caminho com {id}" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
                                 </div>
                             </div>
                             <div class="flex flex-wrap justify-end gap-2 pt-2">
-                                <button type="button" onclick="testarConexaoApi()" class="px-4 py-2 text-xs font-semibold border rounded-lg transition inline-flex items-center gap-1.5 text-slate-700 bg-slate-100 hover:bg-slate-200 border-slate-300"><i class="fa-solid fa-satellite-dish"></i><span>Conectar e testar</span></button>
+                                <button type="button" onclick="testarConexaoApi()" class="px-4 py-2 text-xs font-semibold border rounded-lg transition inline-flex items-center gap-1.5 text-slate-700 bg-slate-100 hover:bg-slate-200 border-slate-300"><i class="fa-solid fa-satellite-dish"></i><span>Conectar e importar</span></button>
                                 <button type="button" onclick="exportarConfigApiJson()" class="px-4 py-2 text-xs font-semibold border rounded-lg transition inline-flex items-center gap-1.5 text-slate-700 bg-white hover:bg-slate-50 border-slate-300"><i class="fa-solid fa-download"></i><span>Exportar JSON</span></button>
                                 <button type="submit" class="px-4 py-2 text-xs font-semibold border rounded-lg transition inline-flex items-center gap-1.5 text-white bg-blue-600 hover:bg-blue-700 border-blue-600"><i class="fa-solid fa-floppy-disk"></i><span>Salvar API</span></button>
                             </div>
@@ -1515,12 +1531,13 @@
             loginPath: '/api/v1/acesso/auth/login',
             usuario: '',
             proxyUrl: '',
-            consulta: '',
+            rotas: {},
             timeout: 10000,
             lastTest: 'Não testado'
         };
         const KEY_SENHA_API = 'frota_supera_senha_api';
         let tokenBrudam = '';
+        let dadosBrudam = {};
 
         const BANCOS_PADRAO = [
             { cod: '380', nome: 'PICPAY SERVIÇOS S.A.', status: 'INATIVO' },
@@ -1702,6 +1719,7 @@
                 }
                 if (!tp) localStorage.setItem(KEY_TIPOS, JSON.stringify(tiposConfig));
 
+                try { dadosBrudam = JSON.parse(localStorage.getItem('frota_supera_dados_brudam_v1')) || {}; if (dadosBrudam.sla?.some(r => !('entregue' in r))) delete dadosBrudam.sla; } catch { dadosBrudam = {}; }
                 const apiRaw = localStorage.getItem(KEY_CFG_API);
                 cfgApi = apiRaw ? { ...clonarPadrao(API_PADRAO), ...JSON.parse(apiRaw) } : clonarPadrao(API_PADRAO);
                 // Descarta campos da configuração antiga (inclusive o token salvo em texto)
@@ -2018,17 +2036,25 @@
                 return;
             }
 
+            avisoDemo('sla', 'table-sla-body');
             let somaSla = 0;
             let dentroMeta = 0;
             let atencao = 0;
 
             const linhas = lista.map(c => {
-                const seed = hashDeterministico(`${c.id}-${dataDe}-${dataAte}`);
-                const mediaDia = 4 + (seed % 7); // 4 a 10 NFs por dia
-                const totalNF = mediaDia * diasPeriodo;
-                const taxaAtraso = ((seed % 11) * 0.01); // 0% a 10%
-                const emAtraso = Math.round(totalNF * taxaAtraso);
-                const slaPct = totalNF > 0 ? Math.max(0, Math.min(100, Math.round(((totalNF - emAtraso) / totalNF) * 100))) : 100;
+                let totalNF, emAtraso;
+                if (dadosBrudam.sla) {
+                    const regs = registrosDe('sla', c, dataDe, dataAte);
+                    totalNF = regs.length;
+                    emAtraso = regs.filter(r => !r.entregue).length;
+                } else {
+                    const seed = hashDeterministico(`${c.id}-${dataDe}-${dataAte}`);
+                    const mediaDia = 4 + (seed % 7);
+                    totalNF = mediaDia * diasPeriodo;
+                    emAtraso = Math.round(totalNF * ((seed % 11) * 0.01));
+                }
+                if (!totalNF) return '';
+                const slaPct = Math.round(((totalNF - emAtraso) / totalNF) * 100);
 
                 somaSla += slaPct;
                 if (slaPct >= 95) dentroMeta++;
@@ -2058,12 +2084,13 @@
                 `;
             });
 
-            const slaMedio = lista.length ? Math.round(somaSla / lista.length) : 0;
+            const comDados = dentroMeta + atencao;
+            const slaMedio = comDados ? Math.round(somaSla / comDados) : 0;
             document.getElementById('sla-kpi-medio').textContent = `${slaMedio}%`;
             document.getElementById('sla-kpi-meta').textContent = String(dentroMeta);
             document.getElementById('sla-kpi-atencao').textContent = String(atencao);
             document.getElementById('sla-kpi-periodo').innerHTML = `<strong class="text-slate-700">Meta: 95%</strong> • ${formatarDataBR(dataDe)} até ${formatarDataBR(dataAte)}`;
-            tbody.innerHTML = linhas.join('');
+            tbody.innerHTML = linhas.join('') || `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sem NFs no período.</td></tr>`;
         }
 
         function renderFinanceiro() {
@@ -2086,25 +2113,28 @@
                 lista = lista.filter(c => c.base === baseAlvo);
             }
 
+            avisoDemo('financeiro', 'table-fin-body');
             let totalGasto = 0;
             const linhas = lista.map(c => {
                 const seed = hashDeterministico(`${c.id}-${mes}-${periodo}-fin`);
                 const fretes = Math.max(1, Math.round((8 + (seed % 15)) * fatorPeriodo));
                 const valorBase = 250 + ((seed % 6) * 50);
-                const gasto = fretes * valorBase;
+                const regs = dadosBrudam.financeiro && registrosDe('financeiro', c, ...intervaloFin(mes, periodo));
+                const qtd = regs ? regs.length : fretes;
+                const gasto = regs ? regs.reduce((t, r) => t + r.valor, 0) : fretes * valorBase;
                 totalGasto += gasto;
 
                 return `
                     <tr class="hover:bg-slate-50/90 transition">
                         <td class="px-4 py-3 font-mono font-semibold text-slate-800 whitespace-nowrap">
-                            <button type="button" onclick="abrirModalFinManifestos('${c.uid}', ${fretes}, ${valorBase})" class="mr-2 text-blue-600 hover:text-blue-800" title="Ver manifestos do motorista">
+                            <button type="button" onclick="abrirModalFinManifestos('${c.uid}', ${qtd}, ${valorBase})" class="mr-2 text-blue-600 hover:text-blue-800" title="Ver manifestos do motorista">
                                 <i class="fa-solid fa-eye"></i>
                             </button>${c.id}
                         </td>
                         <td class="px-4 py-3 text-slate-700">${c.agregado || '-'}</td>
                         <td class="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap">${c.motorista || '-'}</td>
                         <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${c.base || '-'}</td>
-                        <td class="px-4 py-3 text-center text-slate-700 font-medium">${fretes}</td>
+                        <td class="px-4 py-3 text-center text-slate-700 font-medium">${qtd}</td>
                         <td class="px-4 py-3 text-right font-bold text-slate-900 whitespace-nowrap">${formatarMoedaBR(gasto)}</td>
                     </tr>
                 `;
@@ -2154,7 +2184,9 @@
                     const seedAnt = hashDeterministico(`${c.id}-${mesAntStr}-${periodoAnt}-fin`);
                     const fretesAnt = Math.max(1, Math.round((8 + (seedAnt % 15)) * fatorPeriodo));
                     const valorBaseAnt = 250 + ((seedAnt % 6) * 50);
-                    totalAnterior += fretesAnt * valorBaseAnt;
+                    totalAnterior += dadosBrudam.financeiro
+                        ? registrosDe('financeiro', c, ...intervaloFin(mesAntStr, periodoAnt)).reduce((t, r) => t + r.valor, 0)
+                        : fretesAnt * valorBaseAnt;
                 });
 
                 const diffMotorista = totalGasto - totalAnterior;
@@ -2235,6 +2267,10 @@
             const tbody = document.getElementById('table-sla-pendencias-body');
             if (!total) {
                 tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-emerald-700 bg-emerald-50/50">Nenhuma NF pendente de baixa para este motorista no período selecionado.</td></tr>`;
+            } else if (dadosBrudam.sla) {
+                tbody.innerHTML = registrosDe('sla', c, dataDe, dataAte).filter(r => !r.entregue).map(r => `<tr>${
+                    [c.id, c.motorista, r.manifesto, formatarDataBR(r.data), r.nf, r.cliente]
+                        .map(v => `<td class="px-4 py-3 whitespace-nowrap">${v || '-'}</td>`).join('')}</tr>`).join('');
             } else {
                 const clientesMock = [
                     'Comercial São Paulo Ltda',
@@ -2306,6 +2342,12 @@
             if (!total) {
                 tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Nenhum manifesto encontrado neste período.</td></tr>`;
                 totalEl.textContent = 'Total: R$ 0,00';
+            } else if (dadosBrudam.financeiro) {
+                const regs = registrosDe('financeiro', c, ...intervaloFin(mes, periodo));
+                tbody.innerHTML = regs.map(r => `<tr>${
+                    [c.id, c.motorista, r.manifesto || '-', formatarDataBR(r.data), formatarMoedaBR(r.valor)]
+                        .map(v => `<td class="px-4 py-3 whitespace-nowrap">${v}</td>`).join('')}</tr>`).join('');
+                totalEl.textContent = `Total dos manifestos: ${formatarMoedaBR(regs.reduce((t, r) => t + r.valor, 0))}`;
             } else {
                 const rows = [];
                 for (let i = 0; i < total; i++) {
@@ -2578,7 +2620,7 @@
             setVal('api-usuario', cfgApi?.usuario || '');
             setVal('api-senha', sessionStorage.getItem(KEY_SENHA_API) || '');
             setVal('api-proxy-url', cfgApi?.proxyUrl || '');
-            setVal('api-consulta', cfgApi?.consulta || '');
+            Object.keys(ROTAS_BRUDAM).forEach(k => setVal(`api-rota-${k}`, cfgApi?.rotas?.[k] || ''));
             setVal('api-timeout', cfgApi?.timeout || 10000);
             atualizarBadgeApi();
         }
@@ -2597,6 +2639,276 @@
             badge.innerHTML = `<i class="fa-solid fa-circle text-[8px]"></i><span>${status}</span>`;
         }
 
+        // ===== Importação do Brudam =====
+        const KEY_DADOS_BRUDAM = 'frota_supera_dados_brudam_v1';
+        const ROTAS_BRUDAM = { agregados: 'Lista de agregados', agregado: 'Detalhe do agregado', manifestos: 'Lista de manifestos', manifesto: 'Detalhe do manifesto', minuta: 'Detalhe da minuta' };
+
+        // Nomes prováveis dos campos; ajustar conforme a resposta real do Brudam
+        const CAMPOS_BRUDAM = {
+            agregado: 'agregado nomeagregado proprietario razaosocial', nomeFantasia: 'nomefantasia fantasia',
+            cnpj: 'cnpj cnpjagregado cnpjproprietario', motorista: 'motorista nomemotorista', nome: 'nome',
+            cpf: 'cpf cpfmotorista', email: 'email', telefone: 'telefone celular fone', base: 'base filial unidade',
+            placa: 'placa placaveiculo', categoria: 'categoria tipoveiculo tipo', carroceria: 'carroceria tipocarroceria',
+            chassi: 'chassi', renavam: 'renavam', antt: 'antt rntrc', cnh: 'categoriacnh cnhcategoria',
+            validadeCnh: 'validadecnh cnhvalidade vencimentocnh', crlv: 'validadecrlv crlvvalidade vencimentocrlv',
+            manifesto: 'manifesto nummanifesto numeromanifesto idmanifesto', valor: 'valorpagar valoragregado valorfrete valormanifesto valor',
+            data: 'datamanifesto datacriacao dataemissao data emissao', nf: 'nf numeronf notafiscal nfe',
+            cliente: 'cliente nomecliente destinatario', baixa: 'databaixa baixa dataentrega'
+        };
+
+        const chaveCampo = k => k.normalize('NFD').replace(/[^a-z0-9]/gi, '').toLowerCase();
+        const limparTexto = v => (v === null || v === undefined || typeof v === 'object') ? '' : String(v).replace(/[<>"'`\\]/g, '').trim();
+        const soDigitos = v => String(v || '').replace(/\D/g, '');
+
+        function dataIso(v) {
+            const br = String(v).match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+            if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+            return /^\d{4}-\d{2}-\d{2}/.test(v) && !v.startsWith('0000') ? v.slice(0, 10) : '';
+        }
+
+        function numeroBr(v) {
+            if (typeof v === 'number') return v;
+            const t = String(v || '').replace(/[^\d,.-]/g, '');
+            return Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t) || 0;
+        }
+
+        function mapearRegistro(item) {
+            const plano = {};
+            Object.entries(item || {}).forEach(([k, v]) => { plano[chaveCampo(k)] = v; });
+            const r = {};
+            Object.entries(CAMPOS_BRUDAM).forEach(([campo, nomes]) => {
+                const achado = nomes.split(' ').find(n => limparTexto(plano[n]) !== '');
+                if (achado) r[campo] = campo === 'valor' ? numeroBr(plano[achado]) : limparTexto(plano[achado]);
+            });
+            ['data', 'validadeCnh', 'crlv'].forEach(k => { if (r[k]) r[k] = dataIso(r[k]); });
+            if (r.placa) r.placa = r.placa.toUpperCase();
+            return r;
+        }
+
+        function extrairLista(resposta) {
+            const fila = [resposta];
+            while (fila.length) {
+                const x = fila.shift();
+                if (Array.isArray(x)) return x;
+                if (x && typeof x === 'object') fila.push(...Object.values(x));
+            }
+            return null;
+        }
+
+        function mesclarCadastro(tipo, r) {
+            if (tipo !== 'agregados' && !r.motorista && r.nome && tipo === 'motoristas') r.motorista = r.nome;
+            if (tipo === 'agregados' && !r.agregado) r.agregado = r.nome;
+            delete r.nome;
+            const igual = (a, b) => soDigitos(a) && soDigitos(a) === soDigitos(b);
+            const mesmoNome = (a, b) => a && b && a.toLowerCase() === b.toLowerCase();
+            let alvos = [];
+            if (tipo === 'veiculos' && r.placa) {
+                alvos = cadastros.filter(c => c.placa === r.placa);
+                if (!alvos.length) alvos = cadastros.filter(c => (!c.placa || c.placa === '-') && igual(c.cpf, r.cpf)).slice(0, 1);
+            } else if (tipo === 'motoristas' && (r.cpf || r.motorista)) {
+                alvos = cadastros.filter(c => r.cpf ? igual(c.cpf, r.cpf) : mesmoNome(c.motorista, r.motorista));
+            } else if (tipo === 'agregados' && (r.cnpj || r.agregado)) {
+                alvos = cadastros.filter(c => igual(c.cnpj, r.cnpj) || mesmoNome(c.agregado, r.agregado));
+            }
+            const chave = { veiculos: r.placa, motoristas: r.motorista, agregados: r.agregado }[tipo];
+            if (!chave) return false;
+            if (alvos.length) { alvos.forEach(c => Object.assign(c, r)); return true; }
+            const maior = cadastros.reduce((m, c) => Math.max(m, Number(soDigitos(c.id)) || 0), 0);
+            cadastros.push({
+                uid: `uid-brudam-${Date.now()}-${maior + 1}`,
+                id: `AGR-${String(maior + 1).padStart(3, '0')}`,
+                agregado: '', motorista: '', placa: '', base: '', categoria: '', status: 'Ativo',
+                ...r
+            });
+            return true;
+        }
+
+        const desembrulhar = resp => {
+            const o = resp?.data ?? resp;
+            return Array.isArray(o) ? o[0] : o;
+        };
+        const idRegistro = (item, nomes) => {
+            const plano = Object.fromEntries(Object.entries(item || {}).map(([k, v]) => [chaveCampo(k), v]));
+            return limparTexto(plano[nomes.split(' ').find(n => limparTexto(plano[n]))]);
+        };
+        // Objetos ou listas internas cujo nome combina com o padrão
+        const filhos = (item, padrao) => Object.entries(item || {})
+            .filter(([k, v]) => padrao.test(chaveCampo(k)) && v && typeof v === 'object')
+            .flatMap(([, v]) => Array.isArray(v) ? v : [v]);
+
+        async function detalhar(rota, item, nomesId) {
+            if (!rota) return item;
+            const id = idRegistro(item, nomesId);
+            if (!id) throw new Error('registro sem identificador.');
+            return desembrulhar(await chamarBrudam(rota.replace('{id}', encodeURIComponent(id))));
+        }
+
+        async function listarBrudam(rota) {
+            const iso = d => d.toISOString().slice(0, 10);
+            const hoje = new Date();
+            const inicio = new Date(hoje.getFullYear(), hoje.getMonth() - 2, 1);
+            const lista = extrairLista(await chamarBrudam(rota.replace('{inicio}', iso(inicio)).replace('{fim}', iso(hoje))));
+            if (!lista) throw new Error('a resposta não tem uma lista.');
+            return lista;
+        }
+
+        // Motoristas e veículos vêm de dentro do cadastro do agregado
+        async function importarAgregados(limpeza) {
+            const lista = await listarBrudam(cfgApi.rotas.agregados);
+            const total = { agregados: 0, motoristas: 0, veiculos: 0, erros: 0 };
+            for (const item of lista) {
+                try {
+                    const det = await detalhar(cfgApi.rotas.agregado, item, 'idagregado id codigo cod cnpj');
+                    const ag = mapearRegistro(det);
+                    ag.agregado = ag.agregado || ag.nome;
+                    if (!ag.agregado) continue;
+                    limpeza();
+                    const pai = {};
+                    ['agregado', 'nomeFantasia', 'cnpj', 'base'].forEach(k => { if (ag[k]) pai[k] = ag[k]; });
+
+                    const motoristas = filhos(det, /motorista|condutor/).map(m => {
+                        const r = mapearRegistro(m);
+                        if (r.categoria) { r.cnh = r.cnh || r.categoria; delete r.categoria; }
+                        r.motorista = r.motorista || r.nome;
+                        return { ...r, ...pai };
+                    });
+                    motoristas.forEach(r => { if (mesclarCadastro('motoristas', r)) total.motoristas++; });
+
+                    const unico = motoristas.length === 1 ? motoristas[0] : {};
+                    filhos(det, /veiculo|frota/).forEach(v => {
+                        const r = { ...mapearRegistro(v), ...pai };
+                        const modelo = semAcento(v.veiculo || v.modelo || v.nome);
+                        const tipo = ['Caminhão', 'Fiorino', 'HR', 'Moto', 'Van', 'Truck'].find(t => new RegExp(`\\b${semAcento(t)}\\b`).test(modelo));
+                        if (tipo) r.categoria = r.categoria || tipo;
+                        if (!r.cpf && unico.cpf) r.cpf = unico.cpf;
+                        if (mesclarCadastro('veiculos', r)) total.veiculos++;
+                    });
+
+                    const linhas = cadastros.filter(c => (pai.cnpj && soDigitos(c.cnpj) === soDigitos(pai.cnpj))
+                        || String(c.agregado || '').toLowerCase() === pai.agregado.toLowerCase());
+                    if (linhas.length) linhas.forEach(c => Object.assign(c, pai));
+                    else mesclarCadastro('agregados', ag);
+                    total.agregados++;
+                } catch { total.erros++; }
+            }
+            return `Agregados: ${total.agregados} de ${lista.length}\nMotoristas: ${total.motoristas}\nVeículos: ${total.veiculos}`
+                + (total.erros ? `\nAgregados que não abriram: ${total.erros}` : '')
+                + (total.motoristas && total.veiculos ? '' : `\nCampos recebidos no agregado: ${Object.keys(lista[0] || {}).join(', ')}`);
+        }
+
+        const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+        // Entregue somente com ocorrência de entrega finalizada/realizada ou canhoto retido
+        function foiEntregue(ocorrencias) {
+            return ocorrencias.some(o => /entrega (finalizada|realizada)|canhoto retido/
+                .test(semAcento(typeof o === 'string' ? o : Object.values(o || {}).join(' '))));
+        }
+
+        // Frete da aba "Custos manifesto" (pedágio e adiantamento ficam de fora)
+        function freteDosCustos(det) {
+            const linhas = filhos(det, /custo/).filter(l => semAcento(l.descricao || l.nome || l.tipo) === 'frete');
+            return linhas.length ? linhas.reduce((t, l) => t + numeroBr(l.valor), 0) : undefined;
+        }
+
+        // Abre cada manifesto: o valor vai para o Financeiro e as entregas para o SLA
+        async function importarManifestos() {
+            const lista = await listarBrudam(cfgApi.rotas.manifestos);
+            const financeiro = [], sla = [];
+            let erros = 0, semValor = 0, semEntregas = 0, campos = '';
+            for (const item of lista) {
+                try {
+                    const det = await detalhar(cfgApi.rotas.manifesto, item, 'idmanifesto manifesto nummanifesto numeromanifesto numero id cod');
+                    const topo = mapearRegistro(det);
+                    const frete = freteDosCustos(det);
+                    if (frete !== undefined) topo.valor = frete;
+                    const mot = filhos(det, /^(motorista|condutor)/)[0];
+                    if (mot) {
+                        const m = mapearRegistro(mot);
+                        topo.motorista = m.motorista || m.nome;
+                        topo.cpf = m.cpf || topo.cpf;
+                    }
+                    const base = {
+                        manifesto: topo.manifesto || idRegistro(det, 'numero id') || idRegistro(item, 'idmanifesto numero id'),
+                        data: topo.data, cpf: topo.cpf || '', motorista: topo.motorista || ''
+                    };
+                    campos = campos || Object.keys(det || {}).join(', ');
+                    const valido = base.data && (base.cpf || base.motorista);
+                    if (valido && 'valor' in topo) financeiro.push({ ...base, valor: topo.valor });
+                    else semValor++;
+                    let achou = false;
+                    for (const itemMinuta of (valido ? filhos(det, /minuta|entrega/) : [])) {
+                        const minuta = await detalhar(cfgApi.rotas.minuta, itemMinuta, 'idminuta minuta numero id cod');
+                        const cab = mapearRegistro(minuta);
+                        const entregue = foiEntregue(filhos(minuta, /ocorrencia|historico|tracking/));
+                        const notas = filhos(minuta, /nota|nfe|^nfs?$/);
+                        (notas.length ? notas : [minuta]).forEach(n => {
+                            const r = typeof n === 'object' ? mapearRegistro(n) : { nf: limparTexto(n) };
+                            const nf = r.nf || (notas.length && idRegistro(n, 'numero documento'));
+                            if (!nf) return;
+                            sla.push({ ...base, nf, cliente: r.cliente || cab.cliente || '', entregue });
+                            achou = true;
+                        });
+                    }
+                    if (!achou) semEntregas++;
+                } catch { erros++; }
+            }
+            // Importação incompleta não substitui a anterior, para não gerar valores a menor
+            if (!erros) {
+                if (financeiro.length) dadosBrudam.financeiro = financeiro;
+                if (sla.length) dadosBrudam.sla = sla;
+            }
+            return `Manifestos: ${lista.length}\nCom valor: ${financeiro.length}\nSem valor, data ou motorista: ${semValor}\nEntregas (NFs): ${sla.length}\nManifestos sem entregas: ${semEntregas}`
+                + (erros ? `\n${erros} manifesto(s) não abriram. Financeiro e SLA não foram atualizados.` : '')
+                + (semValor || semEntregas ? `\nCampos recebidos no manifesto: ${campos}` : '');
+        }
+
+        async function importarDoBrudam() {
+            const resumo = [];
+            let perguntar = cadastros.some(c => c.uid.startsWith('uid-init-'));
+            const limpeza = () => {
+                if (!perguntar) return;
+                perguntar = false;
+                if (confirm('Remover os cadastros fictícios de demonstração antes de importar?')) {
+                    cadastros = cadastros.filter(c => !c.uid.startsWith('uid-init-'));
+                }
+            };
+            for (const [chave, rotulo, executar] of [['agregados', 'Agregados', () => importarAgregados(limpeza)], ['manifestos', 'Manifestos', importarManifestos]]) {
+                if (!cfgApi.rotas[chave]) { resumo.push(`${rotulo}: sem caminho informado`); continue; }
+                try { resumo.push(await executar()); }
+                catch (err) { resumo.push(`${rotulo}: erro, ${err.message}`); }
+            }
+            salvarTudo();
+            try { localStorage.setItem(KEY_DADOS_BRUDAM, JSON.stringify(dadosBrudam)); }
+            catch { resumo.push('Não coube tudo no navegador; os dados valem só até fechar a página.'); }
+            return resumo.join('\n\n');
+        }
+
+        // Registros do Brudam que pertencem a um cadastro, entre duas datas
+        function registrosDe(tipo, c, de, ate) {
+            return dadosBrudam[tipo].filter(r => r.data >= de && r.data <= ate && (r.cpf && c.cpf
+                ? soDigitos(r.cpf) === soDigitos(c.cpf)
+                : String(r.motorista || '').toLowerCase() === String(c.motorista || '').toLowerCase()));
+        }
+
+        function intervaloFin(mes, periodo) {
+            const ano = mes.slice(0, 4);
+            if (periodo === 'ano') return [`${ano}-01-01`, `${ano}-12-31`];
+            return [`${mes}-${periodo === 'q2' ? '16' : '01'}`, `${mes}-${periodo === 'q1' ? '15' : '31'}`];
+        }
+
+        function avisoDemo(tipo, tbodyId) {
+            const secao = document.getElementById(tbodyId)?.closest('section');
+            if (!secao) return;
+            let aviso = secao.querySelector('.aviso-demo');
+            if (!aviso) {
+                aviso = document.createElement('p');
+                aviso.className = 'aviso-demo text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3';
+                aviso.textContent = 'Dados de demonstração: estes números são simulados e não vêm do Brudam.';
+                secao.prepend(aviso);
+            }
+            aviso.classList.toggle('hidden', Boolean(dadosBrudam[tipo]));
+        }
+
         const valorApi = id => document.getElementById(id).value.trim();
 
         function lerFormularioApi() {
@@ -2604,14 +2916,18 @@
             try { base = new URL(valorApi('api-base-url')); } catch { throw new Error('Endereço do Brudam inválido.'); }
             const proxy = valorApi('api-proxy-url').replace(/\/+$/, '');
             if (base.protocol !== 'https:' || (proxy && !proxy.startsWith('https://'))) throw new Error('Use endereços que comecem com https://');
-            const caminho = c => c && '/' + c.replace(/^\/+/, '');
+            const caminho = c => {
+                c = c.replace(base.origin, '');
+                if (/\.php(\?|$)/i.test(c)) throw new Error('Endereço .php é uma tela do Brudam, não uma consulta da API.');
+                return c && '/' + c.replace(/^\/+/, '');
+            };
             cfgApi = {
                 ...cfgApi,
                 baseUrl: base.origin,
                 loginPath: caminho(valorApi('api-login-path')) || API_PADRAO.loginPath,
                 usuario: valorApi('api-usuario'),
                 proxyUrl: proxy,
-                consulta: caminho(valorApi('api-consulta')),
+                rotas: Object.fromEntries(Object.keys(ROTAS_BRUDAM).map(k => [k, caminho(valorApi(`api-rota-${k}`))])),
                 timeout: Number(valorApi('api-timeout')) || 10000
             };
             const senha = document.getElementById('api-senha').value;
@@ -2805,26 +3121,28 @@
         });
 
         async function chamarBrudam(caminho, opcoes = {}) {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), cfgApi.timeout);
+            // Sem AbortSignal: visualizadores que interceptam o fetch não conseguem copiá-lo
+            let timer;
+            const limite = new Promise((_, rejeitar) => {
+                timer = setTimeout(() => rejeitar(new Error('Tempo limite esgotado.')), cfgApi.timeout);
+            });
             try {
-                const res = await fetch((cfgApi.proxyUrl || cfgApi.baseUrl) + caminho, {
+                const res = await Promise.race([fetch((cfgApi.proxyUrl || cfgApi.baseUrl) + caminho, {
                     ...opcoes,
                     headers: {
                         Accept: 'application/json',
                         ...(opcoes.body ? { 'Content-Type': 'application/json' } : {}),
                         ...(tokenBrudam ? { Authorization: `Bearer ${tokenBrudam}` } : {})
-                    },
-                    signal: controller.signal
-                });
-                const texto = await res.text();
+                    }
+                }), limite]);
+                const texto = await Promise.race([res.text(), limite]);
                 let dados = null;
                 try { dados = JSON.parse(texto); } catch { /* resposta não é JSON */ }
                 if (!res.ok) throw new Error(`HTTP ${res.status}: ${dados?.message || 'requisição recusada'}`);
                 if (!dados) throw new Error('A resposta não veio em JSON. Confira o caminho.');
                 return dados;
             } catch (err) {
-                if (err.name === 'AbortError') throw new Error('Tempo limite esgotado.');
+                if (window.self !== window.top) throw new Error('A pré-visualização pode bloquear a conexão. Baixe o arquivo e abra no navegador.');
                 if (err instanceof TypeError) throw new Error('Sem resposta: confira a rede ou configure o intermediário (bloqueio CORS).');
                 throw err;
             } finally {
@@ -2849,11 +3167,8 @@
                 const senha = lerFormularioApi();
                 if (!cfgApi.usuario || !senha) throw new Error('Informe o usuário e a senha da API.');
                 await entrarNoBrudam(senha);
-                if (cfgApi.consulta) {
-                    const dados = await chamarBrudam(cfgApi.consulta);
-                    saida.textContent = JSON.stringify(dados, null, 2).slice(0, 20000);
-                    saida.classList.remove('hidden');
-                }
+                saida.textContent = await importarDoBrudam();
+                saida.classList.remove('hidden');
                 cfgApi.lastTest = 'Conectado ao Brudam';
                 mostrarToast('Conectado ao Brudam.');
             } catch (err) {
